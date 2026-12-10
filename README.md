@@ -16,6 +16,25 @@ Built in Python with Flask, SQLite and a single-page vanilla JavaScript front en
 - **Read-only public view:** anonymous visitors can browse tickets and the dashboard. It never exposes requester names, emails, comments or history, and it can be switched off with `PUBLIC_VIEW=0`.
 - **Seed script:** one command fills the database with realistic demo users, teams and tickets.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Requester, agent<br/>or admin"] -->|"login (JWT)"| F["index.html<br/>single-page app"]
+    G["Visitor<br/>(no login)"] -->|"read-only"| F
+    F -->|"signed API calls"| A["Flask app<br/>application.py"]
+    F -->|"no token"| P["public routes<br/>/api/public"]
+    A --> R["routes<br/>auth, users, teams,<br/>tickets, dashboard"]
+    R --> DB[("SQLite<br/>users, teams, tickets")]
+    P --> DB
+    R --> AI["ai route<br/>scikit-learn triage"]
+    ML["ml_data.py<br/>training examples"] --> AI
+    R --> SLA["sla.py<br/>SLA status"]
+    S["seed.py"] -->|"demo data"| DB
+```
+
+**Request flow:** the front end sends signed requests to the Flask API, where role checks decide what each person can do. Ticket data lives in SQLite. The AI route suggests a category and priority from the ticket text, and `sla.py` works out each ticket's SLA status. Visitors who are not signed in only reach the public routes, which return a trimmed, read-only view of the same data.
+
 ## Tech stack
 
 | Area | Technology |
